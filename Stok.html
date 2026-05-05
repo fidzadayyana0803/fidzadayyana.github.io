@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Monitoring Stok Lokasi - PT Mitra Karya Utamaraya</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            /* Latar belakang header diubah menjadi transparan/putih */
+            --header-bg: transparent; 
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 0; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; }
+        
+        .header-section {
+            background-color: var(--header-bg);
+            color: var(--primary); /* Teks diubah jadi gelap agar kontras */
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .header-logo {
+            max-width: 350px; 
+            width: 100%;
+            height: auto;
+            margin-bottom: 10px;
+            /* Memastikan logo tidak memiliki background paksaan dari CSS */
+            background: transparent; 
+        }
+
+        .header-title {
+            color: var(--primary);
+            padding-bottom: 10px;
+            margin-top: 10px;
+            margin-bottom: 0;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .content-section {
+            padding: 25px;
+        }
+        
+        .grid-input { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; background: var(--light); padding: 15px; border-radius: 8px; }
+        
+        input, select, button { padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        
+        button { cursor: pointer; border: none; font-weight: bold; transition: 0.3s; }
+        .btn-in { background: var(--success); color: white; }
+        .btn-out { background: var(--danger); color: white; }
+        button:hover { opacity: 0.8; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background: var(--primary); color: white; padding: 12px; text-align: left; }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .badge-loc { background: #e0e7ff; color: #4338ca; }
+        
+        .stock-warning { color: var(--danger); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <!-- Menggunakan file mku.png -->
+        <img src="mku.png" alt="Logo PT Mitra Karya Utamaraya" class="header-logo">
+        <h2 class="header-title">Monitoring Inventaris Per Lokasi</h2>
+    </div>
+    
+    <div class="content-section">
+        <div class="grid-input">
+            <select id="lokasi">
+                <option value="Workshop">Workshop</option>
+                <option value="Office">Office</option>
+                <option value="Mess">Mess</option>
+                <option value="Nursery">Nursery</option>
+                <option value="Security">Security</option>
+            </select>
+            <input type="text" id="namaBarang" placeholder="Nama Barang">
+            <input type="number" id="jumlah" placeholder="Jumlah">
+            <button class="btn-in" onclick="updateStok('MASUK')">Barang Masuk (+)</button>
+            <button class="btn-out" onclick="updateStok('KELUAR')">Barang Keluar (-)</button>
+        </div>
+
+        <table id="tabelStok">
+            <thead>
+                <tr>
+                    <th>Lokasi</th>
+                    <th>Nama Barang</th>
+                    <th>Total Masuk</th>
+                    <th>Total Keluar</th>
+                    <th>Stok Saat Ini</th>
+                </tr>
+            </thead>
+            <tbody id="isiTabel"></tbody>
+        </table>
+        
+        <button onclick="resetData()" style="margin-top: 20px; background: #95a5a6; color: white; display: block; width: auto; margin-left: auto;">Reset Semua Data</button>
+    </div>
+</div>
+
+<script>
+    let inventaris = JSON.parse(localStorage.getItem('dataStokPTMKU')) || [];
+
+    function updateStok(tipe) {
+        const lokasi = document.getElementById('lokasi').value;
+        const nama = document.getElementById('namaBarang').value.trim();
+        const jml = parseInt(document.getElementById('jumlah').value);
+
+        if (!nama || isNaN(jml) || jml <= 0) {
+            alert("Mohon isi data dengan benar.");
+            return;
+        }
+
+        let item = inventaris.find(i => i.nama === nama && i.lokasi === lokasi);
+        if (!item) {
+            item = { lokasi: lokasi, nama: nama, masuk: 0, keluar: 0 };
+            inventaris.push(item);
+        }
+
+        if (tipe === 'MASUK') {
+            item.masuk += jml;
+        } else {
+            const stokSkrg = item.masuk - item.keluar;
+            if (jml > stokSkrg) {
+                alert("Stok tidak cukup!");
+                return;
+            }
+            item.keluar += jml;
+        }
+        simpanDanRender();
+    }
+
+    function simpanDanRender() {
+        localStorage.setItem('dataStokPTMKU', JSON.stringify(inventaris));
+        const tbody = document.getElementById('isiTabel');
+        tbody.innerHTML = '';
+        inventaris.sort((a, b) => (a.lokasi > b.lokasi) ? 1 : -1);
+
+        inventaris.forEach(item => {
+            const stokAkhir = item.masuk - item.keluar;
+            tbody.innerHTML += `<tr>
+                <td><span class="badge badge-loc">${item.lokasi}</span></td>
+                <td>${item.nama}</td>
+                <td>${item.masuk}</td>
+                <td>${item.keluar}</td>
+                <td class="${stokAkhir < 5 ? 'stock-warning' : ''}">${stokAkhir}</td>
+            </tr>`;
+        });
+    }
+
+    function resetData() {
+        if(confirm("Hapus semua data?")) {
+            localStorage.removeItem('dataStokPTMKU');
+            inventaris = [];
+            simpanDanRender();
+        }
+    }
+    simpanDanRender();
+</script>
+
+</body>
+</html>

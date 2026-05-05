@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarTrack - Manajemen Bahan Bakar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .tank-indicator {
+            height: 12px;
+            border-radius: 6px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        .tank-level {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+            transition: width 0.5s ease-in-out;
+        }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-xl">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 p-2 rounded-lg">
+                    <svg class="w-6 h-6 text-slate-900" fill="currentColor" viewBox="0 0 24 24"><path d="M18,10L18,10c1.1,0,2,0.9,2,2v8c0,1.1-0.9,2-2,2h-1c-1.1,0-2-0.9-2-2v-8C15,10.9,15.9,10,17,10z M12,4c2.21,0,4,1.79,4,4c0,2.21-1.79,4-4,4s-4-1.79-4-4C8,5.79,9.79,4,12,4z M17,12h1v8h-1V12z M6,20v-8c0-1.1,0.9-2,2-2l0,0c1.1,0,2,0.9,2,2v8c0,1.1-0.9,2-2,2h-1C5.1,22,4.2,21.1,4.2,20z M7,12h1v8H7V12z"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">SolarTrack <span class="text-amber-500">Pro</span></h1>
+                    <p class="text-xs text-slate-400">Monitoring Bahan Bakar Digital</p>
+                </div>
+            </div>
+            <div id="clock" class="text-sm font-mono text-amber-500"></div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 mt-6">
+        
+        <!-- Dashboard Atas -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-amber-500">
+                <div class="flex justify-between items-start mb-4">
+                    <p class="text-sm font-semibold text-slate-500">Stok Saat Ini</p>
+                    <span class="bg-amber-100 text-amber-700 text-[10px] px-2 py-1 rounded font-bold">LITER</span>
+                </div>
+                <h2 id="current-stock" class="text-4xl font-black text-slate-800">0</h2>
+                <div class="mt-4">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400">Kapasitas Tangki (Max: 5000L)</span>
+                        <span id="stock-pct" class="font-bold text-slate-600">0%</span>
+                    </div>
+                    <div class="tank-indicator">
+                        <div id="tank-bar" class="tank-level" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-blue-500">
+                <p class="text-sm font-semibold text-slate-500 mb-2">Total Solar Masuk (Bulan Ini)</p>
+                <h2 id="total-in" class="text-3xl font-bold text-blue-600">0</h2>
+                <p class="text-xs text-slate-400 mt-2">Berdasarkan data yang sudah diverifikasi</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-rose-500">
+                <p class="text-sm font-semibold text-slate-500 mb-2">Total Solar Keluar (Bulan Ini)</p>
+                <h2 id="total-out" class="text-3xl font-bold text-rose-600">0</h2>
+                <p class="text-xs text-slate-400 mt-2 text-rose-400" id="avg-usage">Rata-rata: 0 L/hari</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Panel Input -->
+            <div class="lg:col-span-4">
+                <div class="bg-white p-6 rounded-2xl card-shadow sticky top-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-6 border-b pb-2">Input Transaksi</h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Jenis Aktivitas</label>
+                            <select id="f-type" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                                <option value="MASUK">Penerimaan Solar (Refill)</option>
+                                <option value="KELUAR">Pengeluaran Solar (Usage)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Volume (Liter)</label>
+                            <input type="number" id="f-qty" placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+
+                        <div id="ref-container">
+                            <label id="ref-label" class="block text-xs font-bold text-slate-500 uppercase mb-1">ID Unit / Keterangan</label>
+                            <input type="text" id="f-ref" placeholder="Contoh: DT-01 / Genset A" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tanggal & Waktu</label>
+                            <input type="datetime-local" id="f-date" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+
+                        <button onclick="saveTransaction()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-xl shadow-lg transition-transform active:scale-95">
+                            Simpan Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Riwayat -->
+            <div class="lg:col-span-8 space-y-6">
+                <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-50 border-b flex justify-between items-center">
+                        <h3 class="font-bold text-slate-700">Log Transaksi Terkini</h3>
+                        <button onclick="exportCSV()" class="text-xs font-bold text-blue-600 hover:underline">Export CSV</button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-[10px] font-black uppercase text-slate-400 border-b">
+                                    <th class="px-6 py-3">Waktu</th>
+                                    <th class="px-6 py-3">Aktivitas</th>
+                                    <th class="px-6 py-3">Referensi</th>
+                                    <th class="px-6 py-3 text-right">Volume</th>
+                                    <th class="px-6 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="log-table" class="divide-y divide-slate-100">
+                                <!-- Data Generated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="empty-state" class="p-10 text-center text-slate-400 hidden">
+                        <p class="text-sm italic">Belum ada catatan transaksi solar.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Alert -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-2xl opacity-0 transition-opacity pointer-events-none z-50"></div>
+
+    <script>
+        const MAX_CAPACITY = 5000;
+        let logs = JSON.parse(localStorage.getItem('solar_logs')) || [];
+
+        // Inisialisasi input tanggal ke waktu sekarang
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('f-date').value = now.toISOString().slice(0,16);
+
+        // Jam Digital
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('id-ID');
+        }, 1000);
+
+        // Toggle Label Input
+        document.getElementById('f-type').addEventListener('change', function(e) {
+            const label = document.getElementById('ref-label');
+            const input = document.getElementById('f-ref');
+            if(e.target.value === 'MASUK') {
+                label.innerText = "Vendor / No. DO";
+                input.placeholder = "Contoh: Pertamina / DO-8821";
+            } else {
+                label.innerText = "ID Unit / Mesin";
+                input.placeholder = "Contoh: EXCA-02 / Genset Utama";
+            }
+        });
+
+        function saveTransaction() {
+            const type = document.getElementById('f-type').value;
+            const qty = parseFloat(document.getElementById('f-qty').value);
+            const ref = document.getElementById('f-ref').value.trim();
+            const date = document.getElementById('f-date').value;
+
+            if(!qty || !ref || !date) {
+                showToast("Mohon lengkapi semua data!");
+                return;
+            }
+
+            // Cek Stok untuk pengeluaran
+            const currentStock = calculateStock();
+            if(type === 'KELUAR' && qty > currentStock) {
+                showToast("Gagal! Stok solar tidak mencukupi.");
+                return;
+            }
+
+            // Cek Kapasitas Tangki untuk pemasukan
+            if(type === 'MASUK' && (currentStock + qty) > MAX_CAPACITY) {
+                showToast("Gagal! Melebihi kapasitas tangki (Max 5000L).");
+                return;
+            }
+
+            const newLog = {
+                id: Date.now(),
+                type,
+                qty,
+                ref,
+                date,
+                timestamp: new Date(date).getTime()
+            };
+
+            logs.unshift(newLog);
+            localStorage.setItem('solar_logs', JSON.stringify(logs));
+            
+            resetForm();
+            render();
+            showToast(`Data ${type.toLowerCase()} berhasil disimpan!`);
+        }
+
+        function calculateStock() {
+            return logs.reduce((acc, curr) => {
+                return curr.type === 'MASUK' ? acc + curr.qty : acc - curr.qty;
+            }, 0);
+        }
+
+        function deleteLog(id) {
+            if(confirm("Hapus data ini?")) {
+                logs = logs.filter(l => l.id !== id);
+                localStorage.setItem('solar_logs', JSON.stringify(logs));
+                render();
+            }
+        }
+
+        function render() {
+            const table = document.getElementById('log-table');
+            const empty = document.getElementById('empty-state');
+            table.innerHTML = '';
+
+            if(logs.length === 0) empty.classList.remove('hidden');
+            else empty.classList.add('hidden');
+
+            let totalIn = 0;
+            let totalOut = 0;
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+
+            logs.forEach(log => {
+                const logDate = new Date(log.date);
+                if(logDate.getMonth() === currentMonth && logDate.getFullYear() === currentYear) {
+                    if(log.type === 'MASUK') totalIn += log.qty;
+                    else totalOut += log.qty;
+                }
+
+                const row = `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 text-xs font-medium text-slate-500">
+                            ${logDate.toLocaleDateString('id-ID')}<br>
+                            <span class="opacity-50 text-[10px]">${logDate.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'})}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-[10px] font-bold px-2 py-1 rounded-full ${log.type === 'MASUK' ? 'bg-blue-100 text-blue-700' : 'bg-rose-100 text-rose-700'}">
+                                ${log.type === 'MASUK' ? 'REFILL' : 'USAGE'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm font-semibold text-slate-700">${log.ref}</td>
+                        <td class="px-6 py-4 text-right font-mono font-bold ${log.type === 'MASUK' ? 'text-blue-600' : 'text-rose-600'}">
+                            ${log.type === 'MASUK' ? '+' : '-'}${log.qty.toLocaleString('id-ID')} L
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <button onclick="deleteLog(${log.id})" class="text-slate-300 hover:text-rose-500 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                table.innerHTML += row;
+            });
+
+            // Update Stats
+            const stock = calculateStock();
+            const stockPct = Math.min((stock / MAX_CAPACITY) * 100, 100);
+            
+            document.getElementById('current-stock').innerText = stock.toLocaleString('id-ID');
+            document.getElementById('stock-pct').innerText = stockPct.toFixed(1) + '%';
+            document.getElementById('tank-bar').style.width = stockPct + '%';
+            document.getElementById('total-in').innerText = totalIn.toLocaleString('id-ID') + ' L';
+            document.getElementById('total-out').innerText = totalOut.toLocaleString('id-ID') + ' L';
+            
+            // Warna bar berdasarkan level
+            const bar = document.getElementById('tank-bar');
+            if(stockPct < 15) bar.className = "tank-level bg-rose-500";
+            else if(stockPct < 40) bar.className = "tank-level bg-amber-500";
+            else bar.className = "tank-level bg-emerald-500";
+
+            // Rata-rata
+            const dayOfMonth = new Date().getDate();
+            const avg = totalOut / dayOfMonth;
+            document.getElementById('avg-usage').innerText = `Rata-rata: ${avg.toFixed(1)} L/hari`;
+        }
+
+        function resetForm() {
+            document.getElementById('f-qty').value = '';
+            document.getElementById('f-ref').value = '';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 3000);
+        }
+
+        function exportCSV() {
+            if(logs.length === 0) return;
+            let csv = "Tanggal,Waktu,Tipe,Referensi,Volume(L)\n";
+            logs.forEach(l => {
+                const d = new Date(l.date);
+                csv += `${d.toLocaleDateString()},${d.toLocaleTimeString()},${l.type},"${l.ref}",${l.qty}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `Laporan_Solar_${new Date().toISOString().slice(0,10)}.csv`);
+            a.click();
+        }
+
+        render();
+    </script>
+</body>
+</html>
